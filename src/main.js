@@ -1,5 +1,5 @@
-// Set this to a business inbox before publishing to enable prefilled email handoff.
-const RFQ_EMAIL = "";
+// Web3Forms public access key — submissions are delivered to the business inbox.
+const WEB3FORMS_ACCESS_KEY = "6395fb13-ebd1-4cdb-b47f-99dff004418b";
 
 const header = document.querySelector(".site-header");
 const menuButton = document.querySelector("#menu-toggle");
@@ -11,6 +11,8 @@ const summaryNode = document.querySelector("#rfq-summary");
 const resultTitle = document.querySelector("#result-title");
 const resultMessage = document.querySelector("#result-message");
 const copyStatus = document.querySelector("#copy-status");
+const submitStatus = document.querySelector("#submit-status");
+const submitButton = form.querySelector("button[type=submit]");
 let currentSummary = "";
 
 const updateHeader = () => header.classList.toggle("scrolled", window.scrollY > 16);
@@ -112,28 +114,64 @@ function buildSummary(data) {
   return lines.join("\n");
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!validateForm()) return;
 
   const data = new FormData(form);
   currentSummary = buildSummary(data);
-  summaryNode.textContent = currentSummary;
-  copyStatus.textContent = "";
-  form.hidden = true;
-  result.hidden = false;
+  const payload = {
+    access_key: WEB3FORMS_ACCESS_KEY,
+    subject: `FormThread RFQ — ${data.get("company") || "New inquiry"} — ${data.get("partType") || "Custom screws"}`,
+    from_name: `FormThread RFQ — ${data.get("name") || "Website visitor"}`,
+    replyto: data.get("email") || "",
+    name: data.get("name") || "",
+    email: data.get("email") || "",
+    company: data.get("company") || "",
+    country: data.get("country") || "",
+    part_family: data.get("partType") || "",
+    material_preference: data.get("material") || "",
+    order_quantity: data.get("quantity") || "",
+    estimated_annual_usage: data.get("annualUsage") || "",
+    target_timing: data.get("timeline") || "",
+    drawing_link: data.get("drawingLink") || "",
+    application_conditions: data.get("application") || "",
+    dimensions_finish: data.get("specification") || "",
+    rfq_brief: currentSummary,
+    botcheck: false
+  };
 
-  if (RFQ_EMAIL) {
-    resultTitle.textContent = "Your RFQ is ready to send.";
-    resultMessage.textContent = "Your email app should open with a prefilled inquiry. Attach your drawing files before sending.";
-    const subject = `Custom screw RFQ — ${data.get("company")} — ${data.get("partType")}`;
-    window.location.href = `mailto:${RFQ_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(currentSummary)}`;
-  } else {
-    resultTitle.textContent = "Your RFQ brief is ready.";
-    resultMessage.textContent = "Demo mode: nothing has been sent. Copy or download this brief, or connect a business inbox to enable email handoff.";
+  submitStatus.textContent = "Sending your RFQ…";
+  submitStatus.classList.remove("is-error");
+  submitButton.disabled = true;
+  submitButton.setAttribute("aria-busy", "true");
+
+  try {
+    const response = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const resultData = await response.json().catch(() => ({}));
+    if (!response.ok || resultData.success === false) {
+      throw new Error(resultData.message || "Submission failed");
+    }
+
+    summaryNode.textContent = currentSummary;
+    copyStatus.textContent = "";
+    form.hidden = true;
+    result.hidden = false;
+    resultTitle.textContent = "Your RFQ has been sent.";
+    resultMessage.textContent = "Thank you — your inquiry is in our inbox. We will reply to the work email you provided.";
+    result.focus?.();
+    document.querySelector("#copy-rfq").focus();
+  } catch (error) {
+    submitStatus.textContent = "Could not send your RFQ right now. Please try again in a moment, or email us directly.";
+    submitStatus.classList.add("is-error");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.removeAttribute("aria-busy");
   }
-  result.focus?.();
-  document.querySelector("#copy-rfq").focus();
 });
 
 async function copyText(text) {
