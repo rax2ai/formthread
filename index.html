@@ -180,7 +180,7 @@
         </details>
         <details>
           <summary>Can I send STEP, PDF or DXF files?<span aria-hidden="true"></span></summary>
-          <p>Yes—those formats can be useful alongside a dimensioned PDF. This static demonstration does not upload files; prepare the RFQ here, then attach your drawings in the subsequent email conversation.</p>
+          <p>Yes—those formats can be useful alongside a dimensioned PDF. The web form does not upload files; we will follow up by email to collect your drawings after receiving your RFQ.</p>
         </details>
         <details>
           <summary>Are you the manufacturer?<span aria-hidden="true"></span></summary>
@@ -231,7 +231,7 @@
       </div>
 
       <form id="rfq-form" novalidate>
-        <div class="form-intro"><p>Required fields are marked with an asterisk. Nothing is uploaded or stored by this page.</p></div>
+        <div class="form-intro"><p>Required fields are marked with an asterisk. Your RFQ details are sent directly to our sales inbox.</p></div>
         <div class="form-grid">
           <label>Full name *<input name="name" autocomplete="name" required maxlength="80"><span class="field-error"></span></label>
           <label>Work email *<input name="email" type="email" autocomplete="email" required maxlength="120"><span class="field-error"></span></label>
@@ -247,8 +247,9 @@
           <label class="field-full">Key dimensions, tolerances & finish<textarea name="specification" rows="3" maxlength="1200" placeholder="e.g. M3 × 0.5, shoulder Ø4 ±0.01 mm, passivated"></textarea><span class="field-error"></span></label>
         </div>
         <div class="form-footer">
-          <p>This demo prepares an email-ready RFQ brief. Attach drawing files in your email app before sending.</p>
-          <button class="button button-large" type="submit">Prepare RFQ<svg viewBox="0 0 24 10" aria-hidden="true"><path d="M0 5h21M16 1l5 4-5 4"/></svg></button>
+          <p>We will reply to the work email you provide. Drawing files are not uploaded here—we will follow up by email to collect them.</p>
+          <button class="button button-large" type="submit">Submit RFQ<svg viewBox="0 0 24 10" aria-hidden="true"><path d="M0 5h21M16 1l5 4-5 4"/></svg></button>
+          <p class="copy-status form-status" id="submit-status" role="status" aria-live="polite"></p>
         </div>
       </form>
 
