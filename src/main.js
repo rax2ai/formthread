@@ -45,6 +45,40 @@ function trackEvent(name, params) {
   if (typeof window.gtag === "function") window.gtag("event", name, params || {});
 }
 
+const cookieBanner = document.querySelector("#cookie-banner");
+
+function showCookieBanner() {
+  if (cookieBanner) cookieBanner.hidden = false;
+}
+
+function applyConsent(value) {
+  try {
+    localStorage.setItem("ft_analytics_consent", value);
+  } catch {
+    // localStorage unavailable: consent choice applies to this page view only
+  }
+  window.ftAnalyticsConsent = value;
+  if (cookieBanner) cookieBanner.hidden = true;
+  if (value === "granted") {
+    if (typeof window.ftLoadAnalytics === "function") window.ftLoadAnalytics();
+  } else if (window.ftAnalyticsLoaded) {
+    window.location.reload();
+  }
+}
+
+if (cookieBanner && window.ftAnalyticsConsent !== "granted" && window.ftAnalyticsConsent !== "denied") {
+  showCookieBanner();
+}
+if (new URLSearchParams(window.location.search).get("cookie_settings") === "1") {
+  showCookieBanner();
+}
+document.querySelectorAll("[data-cookie-consent]").forEach((button) => {
+  button.addEventListener("click", () => applyConsent(button.getAttribute("data-cookie-consent") || "denied"));
+});
+document.querySelectorAll("[data-open-cookie-settings]").forEach((button) => {
+  button.addEventListener("click", showCookieBanner);
+});
+
 const updateHeader = () => header.classList.toggle("scrolled", window.scrollY > 16);
 updateHeader();
 window.addEventListener("scroll", updateHeader, { passive: true });
