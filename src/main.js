@@ -15,6 +15,36 @@ const submitStatus = document.querySelector("#submit-status");
 const submitButton = form.querySelector("button[type=submit]");
 let currentSummary = "";
 
+function readAttribution() {
+  const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid"];
+  let stored = {};
+  try {
+    stored = JSON.parse(sessionStorage.getItem("ft_attribution") || "{}") || {};
+  } catch {
+    stored = {};
+  }
+  const params = new URLSearchParams(window.location.search);
+  const next = { ...stored };
+  keys.forEach((key) => {
+    const value = params.get(key);
+    if (value) next[key] = value.slice(0, 120);
+  });
+  if (!next.landing_page) next.landing_page = window.location.href.slice(0, 300);
+  if (!next.referrer && document.referrer) next.referrer = document.referrer.slice(0, 300);
+  try {
+    sessionStorage.setItem("ft_attribution", JSON.stringify(next));
+  } catch {
+    // sessionStorage unavailable: attribution is best-effort only
+  }
+  return next;
+}
+
+const attribution = readAttribution();
+
+function trackEvent(name, params) {
+  if (typeof window.gtag === "function") window.gtag("event", name, params || {});
+}
+
 const updateHeader = () => header.classList.toggle("scrolled", window.scrollY > 16);
 updateHeader();
 window.addEventListener("scroll", updateHeader, { passive: true });
@@ -42,6 +72,7 @@ document.addEventListener("keydown", (event) => {
 
 function openRfq() {
   setMenu(false);
+  trackEvent("rfq_open", { trigger: "cta" });
   if (!dialog.open) dialog.showModal();
   requestAnimationFrame(() => {
     const target = result.hidden ? form.querySelector("input") : document.querySelector("#copy-rfq");
@@ -138,6 +169,13 @@ form.addEventListener("submit", async (event) => {
     application_conditions: data.get("application") || "",
     dimensions_finish: data.get("specification") || "",
     rfq_brief: currentSummary,
+    utm_source: attribution.utm_source || "",
+    utm_medium: attribution.utm_medium || "",
+    utm_campaign: attribution.utm_campaign || "",
+    utm_term: attribution.utm_term || "",
+    utm_content: attribution.utm_content || "",
+    landing_page: attribution.landing_page || "",
+    referrer: attribution.referrer || "",
     botcheck: false
   };
 
@@ -165,6 +203,13 @@ form.addEventListener("submit", async (event) => {
     resultMessage.textContent = "Thank you — your inquiry is in our inbox. We will reply to the work email you provided.";
     result.focus?.();
     document.querySelector("#copy-rfq").focus();
+    trackEvent("generate_lead", {
+      form_name: "rfq",
+      lead_source: attribution.utm_source || "direct",
+      utm_source: attribution.utm_source || "",
+      utm_medium: attribution.utm_medium || "",
+      utm_campaign: attribution.utm_campaign || ""
+    });
   } catch (error) {
     submitStatus.textContent = "Could not send your RFQ right now. Please try again in a moment, or email us directly.";
     submitStatus.classList.add("is-error");
@@ -215,5 +260,17 @@ document.querySelector("#edit-rfq").addEventListener("click", () => {
   copyStatus.textContent = "";
   form.querySelector("input").focus();
 });
+
+document.addEventListener("click", (event) => {
+  const link = event.target?.closest?.('a[href^="http"]');
+  if (!link) return;
+  try {
+    const url = new URL(link.href, location.href);
+    if (url.hostname === location.hostname) return;
+    trackEvent("outbound_click", { link_url: link.href, link_text: (link.innerText || "").trim().slice(0, 80) });
+  } catch {
+    // ignore malformed links
+  }
+}, true);
 
 document.querySelector("#current-year").textContent = new Date().getFullYear();
